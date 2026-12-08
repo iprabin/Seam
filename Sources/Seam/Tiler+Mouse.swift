@@ -98,9 +98,14 @@ extension Tiler {
         }
     }
 
-    /** Trades `px` between the seam's two sides, each stopping at `minPane`. */
+    /** Trades `px` between the seam's two sides, each stopping at `minPane`. As `grow`: the shrinking side is squeezed under its app minimums, the growing side gets them back and forgets learned maximums. */
     func moveSeam(_ key: TreeKey, _ seam: SeamInfo, by px: CGFloat) {
-        guard let tree = trees[key], let shares = sizes(at: seam.path[...], in: tree) else { return }
+        guard let tree = trees[key], let shares = sizes(at: seam.path[...], in: tree),
+              case let .split(_, children, _)? = node(at: seam.path[...], in: tree) else { return }
+        let (grower, shrinker) = px > 0 ? (children[seam.a], children[seam.b]) : (children[seam.b], children[seam.a])
+        squeezed.formUnion(leaves(shrinker))
+        squeezed.subtract(leaves(grower))
+        for id in leaves(grower) { maxSizes[id] = nil }
         let before = shares[seam.a], pair = before + shares[seam.b]
         let least = Double(minPane / seam.pxPerShare)
         let size = min(max(before + Double(px / seam.pxPerShare), least), pair - least)
