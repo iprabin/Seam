@@ -334,6 +334,16 @@ let scenarios: [(String, () -> Void)] = [
     seam("drag \(t.x) \(t.y) \(r.midX) \(r.midY)"); checkFrame("drop in the middle swaps", w[0], part(a, 0.5, 0, 0.5, 1))
     goTo(1); checkInvariants()
 }),
+("a lone window resizes by its edge", {
+    let w = window(), a = main
+    checkFrame("starts full", w, a)
+    seam("drag \(a.maxX - 1) \(a.midY) \(a.maxX - 301) \(a.midY)")
+    check("keeps the dragged width, centred", "\(w.frame)") { abs(w.frame.width - (a.width - 300)) < 8 && abs(w.frame.midX - a.midX) < 4 }
+    let f = w.frame
+    seam("drag \(f.minX + 1) \(f.midY) \(f.minX - 99) \(f.midY)")
+    check("the left edge widens it", "\(w.frame)") { abs(w.frame.width - (f.width + 100)) < 8 && abs(w.frame.midX - a.midX) < 4 }
+    key(24); check("⌘⌥= goes on from there", "\(w.frame)") { w.frame.width > f.width + 108 }
+}),
 ("retile with parked windows", {
     let w = windows(6); seam("retile"); usleep(900_000)
     checkInvariants(); check("all still tracked") { w.allSatisfy { state.tree(of: $0.id) != nil } }

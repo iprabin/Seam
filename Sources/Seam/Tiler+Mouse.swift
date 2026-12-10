@@ -72,9 +72,17 @@ extension Tiler {
         }
     }
 
-    /** A moved edge moves the seam on that side. */
+    /** A moved edge moves the seam on that side. A lone window has none: it keeps its new width, as with `grow`. */
     func resizeFromEdges(_ id: Int) {
-        guard let key = treeKey(of: id), let old = layouts[key]?.panes[id], let new = windowFrame(id) else { return }
+        guard let key = treeKey(of: id), let panes = layouts[key]?.panes, let old = panes[id], let new = windowFrame(id) else { return }
+        if panes.count == 1 {
+            guard abs(new.width - solo(id, old).width) > 2 else { return }
+            // dragged past a learned limit: it never was one
+            minSizes[id] = nil
+            maxSizes[id] = nil
+            soloWidth[id] = min(new.width / old.width, 1)
+            return showFocus()
+        }
         let edges: [(Dir, CGFloat, CGFloat)] = [
             (.row, old.minX, new.minX), (.row, old.maxX, new.maxX),
             (.column, old.minY, new.minY), (.column, old.maxY, new.maxY),
